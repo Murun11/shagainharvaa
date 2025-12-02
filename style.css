@@ -1,0 +1,92 @@
+<?php
+// config / DB холболт
+$host = "localhost";
+$user = "root";
+$pass = "";
+$dbname = "shagai_db";
+
+$conn = new mysqli($host, $user, $pass, $dbname);
+$conn->set_charset("utf8mb4");
+
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
+}
+
+// Form submit шалгах (prepared statement ашиглана)
+$feedback_sent = false;
+$feedback_error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send'])) {
+    // input-ийг цэвэрлэх (basic)
+    $name = trim($_POST['name'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+
+    if ($name === '' || $message === '') {
+        $feedback_error = 'Бүх талбарыг бөглөнө үү.';
+    } else {
+        $stmt = $conn->prepare("INSERT INTO feedback (name, message) VALUES (?, ?)");
+        if ($stmt) {
+            $stmt->bind_param('ss', $name, $message);
+            if ($stmt->execute()) {
+                $feedback_sent = true;
+            } else {
+                $feedback_error = 'Серверийн алдаа: ' . $stmt->error;
+            }
+            $stmt->close();
+        } else {
+            $feedback_error = 'Өгөгдлийн сангийн бэлтгэл амжилтгүй: 
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Шагайн харваа танилцуулга</title>
+  <style>
+    /* Таны CSS энд байна (хувилбарлаад ашигла) */
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#9f9393; color::-webkit-scrollbar-track; }
+    header { background: url("https://cdn.ikon.mn/news/2019/7/11/fcc84a_67342988_10210737347701003_8391289196211767296_n_x974.jpg") no-repeat center/cover; color:#333; text-align:center; padding:4rem 1rem; }
+    header h1{ font-size:3rem; margin:0; text-shadow:2px 2px 5px black; }
+    section{ padding:2rem; max-width:1100px; margin:auto; }
+    .card{ background:rgb(98, 213, 123); border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.2); margin:1rem 0; display:flex; flex-wrap:wrap; overflow:hidden; }
+    .card img{ width:100%; max-width:400px; object-fit:cover; }
+    .card-content{ padding:1rem; flex:1; }
+    footer{ background:#333; color:rgb(35, 180, 117); text-align:center; padding:1rem; margin-top:2rem; }
+    form input, form textarea { width:100%; padding:8px; box-sizing:border-box; }
+    form button { padding:10px 16px; cursor:pointer; }
+    .notice { padding:10px; margin-bottom:10px; border-radius:6px; }
+    .success { background:#d4edda; color:#155724; }
+    .error { background:#f8d7da; color:#721c24; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Шагайн харваа</h1>
+    <p>Монголын уламжлалт наадгай</p>
+  </header>
+  
+
+  <section id="feedback">
+    <h2>Санал хүсэлт</h2>
+
+    <?php if ($feedback_sent): ?>
+      <div class="notice success">Санал хүсэлт амжилттай илгээгдлээ! Баярлалаа.</div>
+    <?php elseif ($feedback_error !== ''): ?>
+      <div class="notice error"><?php echo htmlspecialchars($feedback_error, ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php endif; ?>
+
+    <form method="POST" action="">
+      <input type="text" name="name" placeholder="Таны нэр" required><br><br>
+      <textarea name="message" placeholder="Санал хүсэлт" required rows="6"></textarea><br><br>
+      <button type="submit" name="send">Илгээх</button>
+    </form>
+  </section>
+
+  <footer>
+    <p>© 2025 Шагайн харваа танилцуулга | Хийсэн:С.Дэлгэрмөрөн МТ-2</p>
+  </footer>
+</body>
+</html>
